@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ATTENTION ZERO 3D</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Attention Zero 3D Canvas"></canvas>
+
+    <!-- Atmospheric & Cinematic FX Overlays -->
+    <div id="fx-vignette"></div>
+    <div id="fx-damage"></div>
+    <div id="fx-lowhp"></div>
+    <div id="fx-focus"></div>
+    <div id="fx-slowmo"></div>
+    <div id="fx-flash"></div>
+    <div id="fx-popups"></div>
+    <div id="waypoint" class="waypoint hidden">
+      <div class="wp-diamond"></div>
+      <span id="wp-dist">24m</span>
+    </div>
+    <div class="cinema-bar cinema-top"></div>
+    <div class="cinema-bar cinema-bottom"></div>
+    <div id="crosshair" class="crosshair hidden"></div>
+
+    <!-- Zone Intro Banner -->
+    <div id="zone-banner" aria-live="polite">
+      <div class="zone-banner-kicker" id="zb-kicker">ZONE 01</div>
+      <div class="zone-banner-title" id="zb-title">NEON CYBERPUNK CITY</div>
+      <div class="zone-banner-sub" id="zb-sub">Activate the Focus Terminals and reach the Warp Portal</div>
+    </div>
+
+    <!-- Short Toast -->
+    <div id="game-toast" aria-live="polite"></div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <!-- Left Cluster: Health, Focus, Shield -->
+        <div class="hud-cluster hud-left">
+          <div class="hud-card meter-stack">
+            <div class="meter-block">
+              <div class="hud-label-row">
+                <span>❤ HEALTH</span>
+                <span id="hud-health-val" class="hud-value">100</span>
+              </div>
+              <div class="meter-track">
+                <div id="hud-health-bar" class="meter-fill health-fill"></div>
+                <div class="meter-shine"></div>
+              </div>
+            </div>
+            <div class="meter-block">
+              <div class="hud-label-row">
+                <span>⚡ FOCUS</span>
+                <span id="hud-focus-val" class="hud-value">60%</span>
+              </div>
+              <div class="meter-track">
+                <div id="hud-focus-bar" class="meter-fill focus-fill"></div>
+                <div class="meter-shine"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-card shield-card" title="Press F for Focus Surge / Shield">
+            <div class="shield-badge">
+              <svg viewBox="0 0 44 44" class="shield-ring" aria-hidden="true">
+                <circle cx="22" cy="22" r="18" class="ring-bg"></circle>
+                <circle cx="22" cy="22" r="18" id="shield-ring-progress" class="ring-fg"></circle>
+              </svg>
+              <span class="shield-key">F</span>
+            </div>
+            <div class="shield-info">
+              <span class="hud-label">SURGE / SHIELD</span>
+              <span id="shield-status" class="shield-status">READY</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Cluster: Zone, Mission & Boss -->
+        <div class="hud-cluster hud-center">
+          <div class="zone-pill">
+            <span id="zone-badge">ZONE 1</span>
+            <span class="pill-sep">•</span>
+            <span id="zone-name">CYBERPUNK CITY</span>
+          </div>
+          <div id="objective-box" class="objective-box">
+            <div id="objective-text">Activate 2 Focus Terminals (0/2)</div>
+            <div class="mission-progress-wrap">
+              <div id="mission-progress-fill" class="mission-progress-fill"></div>
+            </div>
+          </div>
+          <div id="boss-hud" class="boss-hud hidden">
+            <div class="boss-label-row">
+              <span class="boss-title" id="boss-title">INFINITE SCROLL — PHASE 1</span>
+              <span class="boss-hp-text" id="boss-hp-text">100%</span>
+            </div>
+            <div class="boss-track">
+              <div id="boss-hp-bar" class="boss-fill"></div>
+              <div class="meter-shine"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Cluster: Crystals, Timer, Score & Buttons -->
+        <div class="hud-cluster hud-right">
+          <div class="hud-card stats-card">
+            <div class="stat-chip">
+              <span class="hud-label">CRYSTALS</span>
+              <strong id="hud-crystals" class="crystal-val">◆ 0</strong>
+            </div>
+            <div class="stat-chip">
+              <span class="hud-label">SCORE</span>
+              <strong id="hud-score">0</strong>
+            </div>
+            <div class="stat-chip hidden" id="combo-chip">
+              <span class="hud-label">COMBO</span>
+              <strong id="hud-combo" class="combo-val">x2</strong>
+            </div>
+            <div class="stat-chip">
+              <span class="hud-label">TIME</span>
+              <strong id="hud-timer">00:00</strong>
+            </div>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-mute-hud" class="icon-btn" type="button" title="Mute / Unmute">🔊</button>
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)">⏸</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom HUD -->
+      <div class="hud-bottom">
+        <div id="interact-prompt" class="interact-prompt hidden">
+          <kbd>F</kbd>
+          <span id="interact-text">ACTIVATE FOCUS TERMINAL</span>
+        </div>
+        <div class="controls-mini-hint">
+          WASD Move &nbsp;•&nbsp; Mouse Look &nbsp;•&nbsp; Space Jump (x2) &nbsp;•&nbsp; Shift Sprint &nbsp;•&nbsp; E/Click Pulse &nbsp;•&nbsp; C/RMB Dodge &nbsp;•&nbsp; F Interact / Shield Surge &nbsp;•&nbsp; P Pause
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-joystick" id="touch-joystick">
+        <div class="touch-stick" id="touch-stick"></div>
+      </div>
+      <div class="touch-buttons">
+        <button id="touch-pulse" class="touch-btn" type="button">BOLT</button>
+        <button id="touch-dodge" class="touch-btn" type="button">DASH</button>
+        <button id="touch-focus" class="touch-btn btn-focus" type="button">F</button>
+        <button id="touch-jump" class="touch-btn" type="button">JUMP</button>
+      </div>
+    </div>
+
+    <!-- Screen Transition Curtain -->
+    <div id="transition-curtain"></div>
+
+    <!-- Start Screen -->
+    <section id="screen-start" class="overlay-screen">
+      <div class="title-kicker">CINEMATIC 3D ADVENTURE</div>
+      <h1 class="game-title">
+        <span class="title-top">ATTENTION</span>
+        <span class="title-bottom">ZERO</span>
+      </h1>
+      <p class="game-tagline">
+        Outrun the neon storm, shatter the <strong>Social Media Maze</strong>, breach the <strong>Dark Castle</strong>, and defeat the giant <strong>INFINITE SCROLL</strong> boss.
+      </p>
+
+      <div class="zone-select" id="zone-select" aria-label="Select Starting Zone">
+        <button class="zone-chip active" data-zone="0" type="button">1. CYBERPUNK CITY</button>
+        <button class="zone-chip" data-zone="1" type="button">2. SOCIAL MAZE</button>
+        <button class="zone-chip" data-zone="2" type="button">3. DARK CASTLE</button>
+        <button class="zone-chip" data-zone="3" type="button">4. FOCUS ARENA</button>
+        <button class="zone-chip" data-zone="4" type="button">5. BOSS: INFINITE SCROLL</button>
+      </div>
+
+      <div class="start-actions">
+        <button id="btn-play" class="game-btn btn-primary btn-xl" type="button">▶ PLAY</button>
+        <div class="start-secondary">
+          <button id="btn-controls" class="game-btn btn-secondary" type="button">🎮 CONTROLS</button>
+          <button id="btn-mute-start" class="game-btn btn-secondary" type="button">🔊 SOUND: ON</button>
+        </div>
+      </div>
+
+      <div class="best-score-bar">🏆 BEST SCORE: <span id="best-score-start">0</span></div>
+    </section>
+
+    <!-- Controls Screen -->
+    <section id="screen-controls" class="overlay-screen hidden">
+      <div class="panel-card">
+        <div class="panel-badge">FIELD BRIEFING</div>
+        <h2 class="panel-title">CONTROLS &amp; ABILITIES</h2>
+        <div class="controls-grid">
+          <div class="control-item">
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+            <p>Move your student (camera-relative)</p>
+          </div>
+          <div class="control-item">
+            <kbd>MOUSE</kbd> / <kbd>Q</kbd><kbd>R</kbd>
+            <p>Orbit third-person camera (drag or lock)</p>
+          </div>
+          <div class="control-item">
+            <kbd>SPACE</kbd>
+            <p>Jump &amp; Double Jump Flip over shockwaves</p>
+          </div>
+          <div class="control-item">
+            <kbd>SHIFT</kbd>
+            <p>Sprint fast (dynamic camera zoom!)</p>
+          </div>
+          <div class="control-item">
+            <kbd>E</kbd> / <kbd>LMB</kbd>
+            <p>Fire auto-aimed Focus Pulse Bolt at enemies</p>
+          </div>
+          <div class="control-item">
+            <kbd>C</kbd> / <kbd>RMB</kbd>
+            <p>Dodge Dash with afterimages &amp; i-frames</p>
+          </div>
+          <div class="control-item" style="grid-column: 1 / -1;">
+            <kbd>F</kbd>
+            <p>Interact with Terminals / Deploy Real-Time Energy Shield &amp; Lightning Surge / Blast Boss with Focus Beam!</p>
+          </div>
+        </div>
+        <div class="tips-box">
+          <strong>TIP:</strong> Near enemies, pressing <strong>F</strong> triggers a glowing <strong>Energy Shield</strong> + electric arc shock! During the Boss Fight, collect Focus Crystals or press <strong>F</strong> with ≥25% Focus to fire a cinematic <strong>Focus Beam</strong> straight at INFINITE SCROLL!
+        </div>
+        <div class="panel-actions">
+          <button id="btn-controls-back" class="game-btn btn-secondary" type="button">← BACK</button>
+          <button id="btn-controls-play" class="game-btn btn-primary" type="button">▶ PLAY NOW</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Screen -->
+    <section id="screen-pause" class="overlay-screen hidden">
+      <div class="panel-card panel-compact">
+        <div class="panel-badge">PAUSED</div>
+        <h2 class="panel-title">FOCUS CHECK</h2>
+        <div class="mini-stats">
+          <div><span class="stat-label">ZONE</span><strong id="pause-zone">1/5</strong></div>
+          <div><span class="stat-label">SCORE</span><strong id="pause-score">0</strong></div>
+          <div><span class="stat-label">TIME</span><strong id="pause-time">00:00</strong></div>
+        </div>
+        <div class="panel-actions vertical-actions">
+          <button id="btn-resume" class="game-btn btn-primary" type="button">▶ RESUME</button>
+          <button id="btn-restart-zone" class="game-btn btn-secondary" type="button">↻ RESTART ZONE</button>
+          <button id="btn-pause-menu" class="game-btn btn-ghost" type="button">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Screen -->
+    <section id="screen-gameover" class="overlay-screen hidden">
+      <div class="panel-card panel-compact danger-card">
+        <div class="panel-badge badge-danger">SIGNAL LOST</div>
+        <h2 class="panel-title">OVERWHELMED</h2>
+        <p class="panel-subtitle" id="gameover-sub">The endless notifications broke through your focus shield.</p>
+        <div class="mini-stats">
+          <div><span class="stat-label">ZONE</span><strong id="gameover-zone">1</strong></div>
+          <div><span class="stat-label">SCORE</span><strong id="gameover-score">0</strong></div>
+          <div><span class="stat-label">CRYSTALS</span><strong id="gameover-crystals">0</strong></div>
+        </div>
+        <div class="panel-actions vertical-actions">
+          <button id="btn-retry" class="game-btn btn-primary" type="button">↻ RETRY ZONE</button>
+          <button id="btn-gameover-restart" class="game-btn btn-secondary" type="button">⏮ RESTART GAME</button>
+          <button id="btn-gameover-menu" class="game-btn btn-ghost" type="button">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Victory Screen -->
+    <section id="screen-victory" class="overlay-screen hidden">
+      <div class="panel-card victory-card">
+        <div class="panel-badge badge-gold">👑 MIND UNBROKEN</div>
+        <h2 class="panel-title">INFINITE SCROLL<br />DEFEATED!</h2>
+        <p class="panel-subtitle">Silence returns to the neon skyline. Your focus conquered the storm.</p>
+        <div class="mini-stats">
+          <div><span class="stat-label">SCORE</span><strong id="victory-score">0</strong></div>
+          <div><span class="stat-label">TIME</span><strong id="victory-time">00:00</strong></div>
+          <div><span class="stat-label">CRYSTALS</span><strong id="victory-crystals">0</strong></div>
+        </div>
+        <div class="best-score-bar" style="margin: 0 0 18px;">RANK: <span id="victory-rank">S+</span> &nbsp;•&nbsp; BEST: <span id="victory-best">0</span></div>
+        <div class="panel-actions">
+          <button id="btn-play-again" class="game-btn btn-primary btn-xl" type="button">↻ PLAY AGAIN</button>
+          <button id="btn-victory-menu" class="game-btn btn-secondary" type="button">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="shaders.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
